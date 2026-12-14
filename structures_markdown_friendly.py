@@ -1,26 +1,29 @@
 # python3 structures_markdown_friendly.py
 import os
 
-def build_tree(dir_path, indent=""):
-    lines = [f"{indent}- {os.path.basename(dir_path)}"]
-    indent += "  "
+def build_tree(dir_path, prefix=""):
+    lines = []
     try:
-        for item in sorted(os.listdir(dir_path)):
-            if item == ".DS_Store":
-                continue
-            full_path = os.path.join(dir_path, item)
-            if os.path.isdir(full_path):
-                lines.extend(build_tree(full_path, indent))
-            else:
-                lines.append(f"{indent}- {item}")
+        entries = sorted(e for e in os.listdir(dir_path) if e != ".DS_Store")
     except PermissionError:
-        lines.append(f"{indent}- [Permission Denied]")
+        return [f"{prefix}┗ [Permission Denied]"]
+    for i, item in enumerate(entries):
+        is_last = i == len(entries) - 1
+        full_path = os.path.join(dir_path, item)
+        is_dir = os.path.isdir(full_path)
+        icon = "📂" if is_dir else "📄"
+        lines.append(f"{prefix}{'┗' if is_last else '┣'} {icon} {item}")
+        if is_dir:
+            children = build_tree(full_path, prefix + ("  " if is_last else "┃ "))
+            lines.extend(children)
+            if not is_last and children:
+                lines.append(f"{prefix}┃")
     return lines
 
 root_path = "demo"
-tree_lines = build_tree(root_path)
+tree_lines = [f"📂 {os.path.basename(root_path)}", "┃"] + build_tree(root_path)
 
 with open("structure.txt", "w", encoding="utf-8") as f:
-    f.write("\n".join(tree_lines))
+    f.write("\n".join(tree_lines) + "\n")
 
 print("Saved to structure.txt")
